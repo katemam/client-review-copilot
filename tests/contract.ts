@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { simulatedSource } from "@/server/ai/simulated";
+import { tourScriptSource } from "@/server/ai/tour-script";
 import type { LlmChain, LlmSource } from "@/server/ai/provider";
 import { UserFacingError } from "@/server/errors";
 import type { Repository } from "@/server/repo/types";
@@ -33,6 +34,18 @@ export function repositoryContract(name: string, makeRepo: () => Repository | Pr
         ["pep_indicator", "llm"], ["unexplained_funds", "rules+llm"],
       ]);
       expect(view.findings.every((f) => f.page >= 1)).toBe(true);
+    });
+
+    it("labels the guided tour's scripted answer as scripted, never as a model run", async () => {
+      const d = await deps();
+      const since = new Date(Date.now() - 60_000).toISOString();
+      const liveBefore = await d.repo.countLiveRunsSince(since);
+      const run = await analyseClient(d, { primary: tourScriptSource, fallback: null }, "CL-1318", limits);
+      expect(run).toMatchObject({ llmMode: "simulated", provider: "simulated", model: "tour-script", llmStatus: "succeeded", inputTokens: null });
+      // It does not use up the live model's daily budget.
+      expect(await d.repo.countLiveRunsSince(since)).toBe(liveBefore);
+      const view = await clientReview(d, "CL-1318");
+      expect(view.findings.some((f) => f.type === "inconsistent_documents" && f.detectedBy.join() === "llm")).toBe(true);
     });
 
     it("runs the rules alone when no LLM is configured", async () => {

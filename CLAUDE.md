@@ -16,6 +16,7 @@ Client Review Copilot: KYC periodic reviews prepared by rules and an LLM side by
 - Every finding keeps a verbatim `quote` on one page; do not weaken `verifyCitations`.
 - Product and evals share `applyGates`. Do not score anything that has not passed the gates.
 - Never present simulated or hand-written output as a model result. Only `npm run eval:record` writes to `src/data/llm-runs/`.
+- The guided tour runs on `tourScriptSource` (scripted answer key). Keep it labelled as scripted in the UI, the audit log and the tour text.
 - Changing documents in `fixtures.ts` invalidates recorded runs: update `answer-key.ts`, bump `ANSWER_KEY_VERSION`, and re-record (or change `DEFAULT_AS_OF`).
 - Changing the prompt: bump `PROMPT_VERSION` in `src/server/ai/prompt.ts` and record a new run to compare.
 - Audit tables are append-only. Schema changes go in a new file in `db/migrations/` (never edit an applied migration).

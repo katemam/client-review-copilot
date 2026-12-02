@@ -121,3 +121,7 @@
 .tour-veil { animation: tour-veil 0.35s ease both; }
 .tour-pop { animation: tour-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both; }
 @media (prefers-reduced-motion: reduce) { .tour-veil, .tour-pop { animation: none; } }
+
+/* While the guided tour runs, any element can be scrolled to the top of the screen, so the caption
+   below it never has to cover it. */
+html[data-tour-active] .app-scroll::after { content: ""; display: block; height: 60vh; }

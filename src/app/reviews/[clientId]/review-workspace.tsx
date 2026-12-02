@@ -7,7 +7,8 @@ import clsx from "clsx";
 import {
   AlertTriangle, ArrowUpRight, Check, CheckCircle2, FileText, Lock, Pencil, Quote, RotateCcw, ScrollText, ShieldCheck, Sparkles, X,
 } from "lucide-react";
-import { decideAction, runAnalysisAction, signOffAction, type ActionResult } from "@/app/actions";
+import { decideAction, runAnalysisAction, runTourAnalysisAction, signOffAction, type ActionResult } from "@/app/actions";
+import { tourActive } from "@/components/tour/state";
 import { Badge, Card, CardHeader, DetectorBadge, OutcomeBadge, SeverityBadge, Spinner, buttonClass, llmSourceLabel } from "@/components/ui";
 import { formatShort } from "@/domain/dates";
 import {
@@ -49,6 +50,9 @@ export function ReviewWorkspace(props: Props) {
       setBusy(null);
     });
   };
+
+  // While the guided tour runs, the LLM answer is scripted so the walkthrough is instant and the same for everyone.
+  const analyse = () => run("analyse", () => (tourActive() ? runTourAnalysisAction(clientId) : runAnalysisAction(clientId)));
 
   const showSource = (f: FindingView) => {
     setActiveDoc(f.documentId);
@@ -110,7 +114,7 @@ export function ReviewWorkspace(props: Props) {
             </div>
             <div className="space-y-4">
               {doc.pages.map((page, pi) => (
-                <div key={pi} id={`page-${doc.id}-${pi + 1}`} className="paper scroll-mt-6 rounded-[14px] px-6 py-5">
+                <div key={pi} id={`page-${doc.id}-${pi + 1}`} data-tour={highlight?.page === pi + 1 ? "evidence" : undefined} className="paper scroll-mt-6 rounded-[14px] px-6 py-5">
                   <div className="mb-3 flex items-center justify-between text-[11.5px] text-faint">
                     <span>Page {pi + 1} of {doc.pages.length}</span>
                     <span>{LANGUAGE_LABELS[doc.language]}</span>
@@ -169,7 +173,7 @@ export function ReviewWorkspace(props: Props) {
               data-tour="run"
               className={clsx(buttonClass("primary"), "mt-5 w-full")}
               disabled={pending}
-              onClick={() => run("analyse", () => runAnalysisAction(clientId))}
+              onClick={analyse}
             >
               {analysing ? <><Spinner /> Reading documents</> : <><Sparkles className="size-4" /> Run analysis</>}
             </button>
@@ -202,7 +206,7 @@ export function ReviewWorkspace(props: Props) {
                 </div>
               )}
 
-              <div className="mt-4 grid grid-cols-3 gap-2">
+              <div data-tour="split" className="mt-4 grid grid-cols-3 gap-2">
                 {([["Both", split.both, "Found by rules and LLM"], ["Rules only", split.rules, "Missed by the LLM"], ["LLM only", split.llm, "Rules cannot see these"]] as const).map(([label, n, hint]) => {
                   const lit = label === "LLM only" && n > 0;
                   return (
@@ -297,7 +301,7 @@ export function ReviewWorkspace(props: Props) {
             )}
 
             <button className="flex h-9 w-full items-center justify-center gap-1.5 rounded-full text-[12.5px] font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50" disabled={pending}
-              onClick={() => run("analyse", () => runAnalysisAction(clientId))}>
+              onClick={analyse}>
               {analysing ? <><Spinner /> Running</> : <><RotateCcw className="size-3.5" /> Run a fresh analysis</>}
             </button>
           </>

@@ -4,9 +4,14 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CS
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Compass, ShieldCheck, X } from "lucide-react";
 import { TourOffer } from "./offer";
+import { setTourActive } from "./state";
 import { TOUR_STEPS, type TourAction } from "./steps";
 
 const SEEN_KEY = "crc-tour-seen";
+const PAD = 10;          // spotlight padding around the element
+const MARGIN = 24;       // distance from the screen edge
+const MIN_SIDE = 340;    // narrowest caption that still reads well beside an element
+const MAX_SIDE = 460;
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const q = (name: string) => document.querySelector<HTMLElement>(`[data-tour="${name}"]`);
@@ -24,6 +29,31 @@ async function waitFor(check: () => boolean, timeout = 20_000) {
   return false;
 }
 
+/** The caption width that fits beside the element, or 0 when it has to go above or below it. */
+function sideWidth(r: { left: number; width: number }, vw: number) {
+  const space = Math.max(r.left - PAD, vw - (r.left + r.width) - PAD) - MARGIN * 2;
+  return space >= MIN_SIDE ? Math.min(MAX_SIDE, space) : 0;
+}
+
+/** Bring the element into view: centred when the caption sits beside it, near the top otherwise. */
+function frame(el: HTMLElement, pinned: boolean) {
+  const beside = pinned || sideWidth(el.getBoundingClientRect(), window.innerWidth) > 0;
+  el.style.scrollMarginTop = beside ? "" : `${MARGIN + PAD + 8}px`;
+  el.scrollIntoView({ block: beside ? "center" : "start", behavior: reducedMotion() ? "auto" : "smooth" });
+}
+
+/** Resolves once the element has stopped moving, so the caption is placed once, not mid-scroll. */
+async function settle(el: HTMLElement, timeout = 1_500) {
+  const end = Date.now() + timeout;
+  let last = el.getBoundingClientRect().top, still = 0;
+  while (Date.now() < end && still < 3) {
+    await sleep(50);
+    const top = el.getBoundingClientRect().top;
+    still = Math.abs(top - last) < 0.5 ? still + 1 : 0;
+    last = top;
+  }
+}
+
 type Cursor = { x: number; y: number; visible: boolean; click: number };
 type Rect = { top: number; left: number; width: number; height: number };
 
@@ -38,6 +68,12 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
   const [index, setIndex] = useState<number | null>(null);
   const [rect, setRect] = useState<Rect | null>(null);
   const [busy, setBusy] = useState(false);
+  // Where the element ended up once scrolling stopped. The caption is placed from this, so it
+  // moves once per step instead of chasing the element while the page scrolls.
+  const [anchor, setAnchor] = useState<Rect | null>(null);
+  // The step whose layout is on screen. It changes only once the step's clicks are done, so the
+  // caption does not jump over the control the pointer is about to click.
+  const [layoutIndex, setLayoutIndex] = useState<number | null>(null);
   const [missing, setMissing] = useState(false);
   const [cursor, setCursor] = useState<Cursor>({ x: 0, y: 0, visible: false, click: 0 });
   const seen = useSyncExternalStore(noopSubscribe, readSeen, () => true);
@@ -55,10 +91,19 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
     runId.current++;
     setIndex(null);
     setRect(null);
+    setAnchor(null);
+    setLayoutIndex(null);
     setCursor((c) => ({ ...c, visible: false }));
     target.current = null;
     try { sessionStorage.setItem(SEEN_KEY, "1"); } catch { /* storage unavailable */ }
   }, []);
+
+  // Tell the page the tour is running, so the analysis uses the scripted answer.
+  const active = index != null;
+  useEffect(() => {
+    setTourActive(active);
+    return () => setTourActive(false);
+  }, [active]);
 
   useEffect(() => {
     const start = () => { setDismissed(true); setIndex(0); };
@@ -120,8 +165,10 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
       setMissing(false);
       if (window.location.pathname !== step.route) {
         setCursor((c) => ({ ...c, visible: false }));
-        router.push(step.route);
+        // The tour scrolls by itself, so the router's own scroll-to-top cannot cancel it halfway.
+        router.push(step.route, { scroll: false });
         await waitFor(() => window.location.pathname === step.route, 15_000);
+        document.querySelector(".app-scroll")?.scrollTo({ top: 0, behavior: "instant" });
         await sleep(250);
       }
       if (id !== runId.current) return;
@@ -133,17 +180,24 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
         if (id !== runId.current) return;
         const el = q(step.target);
         if (found && el) {
-          el.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
+          frame(el, Boolean(step.side));
           target.current = el;
+          await settle(el);
+          if (id !== runId.current) return;
+          const r = el.getBoundingClientRect();
+          setAnchor({ top: r.top, left: r.left, width: r.width, height: r.height });
         } else {
           target.current = null;
           setRect(null);
+          setAnchor(null);
           setMissing(true);
         }
       } else {
         target.current = null;
         setRect(null);
+        setAnchor(null);
       }
+      setLayoutIndex(TOUR_STEPS.indexOf(step));
       setBusy(false);
     })();
   }, [step, router, runAction]);
@@ -208,30 +262,57 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
   }
 
   const last = index === TOUR_STEPS.length - 1;
-  const pad = 10;
-  const margin = 24;
+  const compact = viewport.h < 820;
+  const pad = PAD;
+  const margin = MARGIN;
   const motion = reducedMotion() ? "none" : `top 0.6s ${EASE}, left 0.6s ${EASE}, width 0.6s ${EASE}, height 0.6s ${EASE}, transform 0.6s ${EASE}`;
 
-  // The caption sits beside the spotlight when there is room, otherwise above or below it.
-  const width = Math.min(460, viewport.w - 32);
-  let place: CSSProperties = { left: (viewport.w - Math.min(620, viewport.w - 32)) / 2, top: viewport.h - captionH - margin, width: Math.min(620, viewport.w - 32) };
-  if (step.side && viewport.w >= width + margin * 2) {
+  // Where the caption goes: pinned to one side, beside the element, or below it (above when the
+  // element sits low). It never covers the element: when an element is taller than the space left,
+  // the spotlight shows its top part, which is what the caption talks about.
+  const wide = Math.min(620, viewport.w - 32);
+  let place: CSSProperties = { left: (viewport.w - wide) / 2, top: viewport.h - captionH - margin, width: wide };
+  let spot = rect;
+  const pinnedWidth = Math.min(MAX_SIDE, viewport.w - 32);
+  const side = TOUR_STEPS[layoutIndex ?? index]?.side;
+  if (side && viewport.w >= pinnedWidth + margin * 2) {
     // Pinned: the caption does not follow the pointer while it clicks through several controls.
-    place = { top: Math.max(margin, (viewport.h - captionH) / 2), left: step.side === "left" ? margin : viewport.w - width - margin, width };
-  } else if (rect) {
-    const spaceL = rect.left - pad, spaceR = viewport.w - (rect.left + rect.width) - pad;
-    const top = Math.min(Math.max(rect.top, margin), viewport.h - captionH - margin);
-    if (spaceR >= width + margin * 2) place = { top, left: rect.left + rect.width + pad + margin, width };
-    else if (spaceL >= width + margin * 2) place = { top, left: rect.left - pad - margin - width, width };
-    else if (rect.top + rect.height / 2 > viewport.h / 2) place = { ...place, top: margin };
+    place = { top: Math.max(margin, (viewport.h - captionH) / 2), left: side === "left" ? margin : viewport.w - pinnedWidth - margin, width: pinnedWidth };
+  } else if (anchor) {
+    const beside = sideWidth(anchor, viewport.w);
+    const top = Math.min(Math.max(anchor.top, margin), viewport.h - captionH - margin);
+    if (beside) {
+      const right = viewport.w - (anchor.left + anchor.width) - pad >= anchor.left - pad;
+      place = right
+        ? { top, left: anchor.left + anchor.width + pad + margin, width: beside }
+        : { top, left: anchor.left - pad - margin - beside, width: beside };
+    } else {
+      const below = viewport.h - captionH - margin;
+      const room = below - margin - pad - Math.max(anchor.top, margin);
+      if (anchor.top + anchor.height + pad + margin > below && room < 120) place = { ...place, top: margin };
+    }
+  }
+  // Never cover the element: when the caption sits below and the element runs into it, the
+  // spotlight shows the element's top part, which is what the caption talks about.
+  const capTop = Number(place.top ?? 0), capLeft = Number(place.left ?? 0), capW = Number(place.width ?? 0);
+  const sharesColumn = rect && capLeft < rect.left + rect.width + pad && capLeft + capW > rect.left - pad;
+  if (rect && sharesColumn && !side) {
+    const top = Math.max(rect.top, margin + pad);
+    const bottom = rect.top + rect.height;
+    if (capTop > top + 100 && bottom + pad + margin > capTop) {
+      spot = { ...rect, top, height: Math.max(0, capTop - margin - pad - top) };
+    } else if (capTop <= margin && rect.top < capTop + captionH + margin) {
+      const from = capTop + captionH + margin + pad;
+      spot = { ...rect, top: from, height: Math.max(0, bottom - from) };
+    }
   }
 
   return (
     <div className="print:hidden" role="dialog" aria-modal="false" aria-label="Guided tour">
       {/* Dim everything; the spotlight cuts a soft hole around the current element. */}
       <div aria-hidden className="pointer-events-none fixed z-40"
-        style={rect ? {
-          top: rect.top - pad, left: rect.left - pad, width: rect.width + pad * 2, height: rect.height + pad * 2,
+        style={spot ? {
+          top: spot.top - pad, left: spot.left - pad, width: spot.width + pad * 2, height: spot.height + pad * 2,
           borderRadius: 26, transition: motion,
           boxShadow: "0 0 0 2px rgba(159,227,187,0.95), 0 0 40px 6px rgba(159,227,187,0.25), 0 0 0 9999px rgba(3,12,8,0.62)",
         } : {
@@ -260,8 +341,8 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
           boxShadow: "0 30px 80px -24px rgba(0,0,0,0.8), 0 0 0 1px rgba(0,0,0,0.2)",
           transition: reducedMotion() ? "none" : `top 0.6s ${EASE}, left 0.6s ${EASE}`,
         }}>
-        <div key={index} className="tour-fade px-6 pb-5 pt-5">
-          <div className="mb-3 flex items-center justify-between">
+        <div key={index} className={compact ? "tour-fade px-5 pb-3.5 pt-4" : "tour-fade px-6 pb-5 pt-5"}>
+          <div className={compact ? "mb-2 flex items-center justify-between" : "mb-3 flex items-center justify-between"}>
             <span className="rounded-full px-2.5 py-1 text-[12px] font-medium" style={{ background: "rgba(159,227,187,0.14)", color: "#9fe3bb" }}>
               {index + 1} of {TOUR_STEPS.length}
             </span>
@@ -270,18 +351,18 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
             </button>
           </div>
 
-          <h2 className="text-[24px] font-normal leading-tight tracking-[-0.02em]" style={{ color: "#ffffff" }}>{step.title}</h2>
-          <p className="mt-2 text-[15px] leading-[1.6]" style={{ color: "rgba(255,255,255,0.9)" }}>
+          <h2 className={compact ? "text-[20px] font-normal leading-tight tracking-[-0.02em]" : "text-[24px] font-normal leading-tight tracking-[-0.02em]"} style={{ color: "#ffffff" }}>{step.title}</h2>
+          <p className={compact ? "mt-1.5 text-[14px] leading-[1.5]" : "mt-2 text-[15px] leading-[1.6]"} style={{ color: "rgba(255,255,255,0.9)" }}>
             {missing && step.fallback ? step.fallback : step.what}
           </p>
 
-          <div className="mt-4 border-t pt-4" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
+          <div className={compact ? "mt-3 border-t pt-3" : "mt-4 border-t pt-4"} style={{ borderColor: "rgba(255,255,255,0.1)" }}>
             <div className="mb-2 flex items-center gap-1.5 text-[12.5px] font-medium" style={{ color: "#9fe3bb" }}>
               <ShieldCheck className="size-4" /> How it is built
             </div>
             <ul className="space-y-1.5">
               {step.built.map((b) => (
-                <li key={b} className="flex gap-2.5 text-[13.5px] leading-[1.55]" style={{ color: "rgba(255,255,255,0.75)" }}>
+                <li key={b} className={compact ? "flex gap-2.5 text-[12.5px] leading-[1.45]" : "flex gap-2.5 text-[13.5px] leading-[1.55]"} style={{ color: "rgba(255,255,255,0.75)" }}>
                   <span className="mt-[8px] size-1.5 shrink-0 rounded-full" style={{ background: "#9fe3bb" }} />
                   {b}
                 </li>
@@ -290,7 +371,7 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3 px-6 pb-5">
+        <div className={compact ? "flex items-center justify-between gap-3 px-5 pb-4" : "flex items-center justify-between gap-3 px-6 pb-5"}>
           <div className="h-1 w-24 overflow-hidden rounded-full" style={{ background: "rgba(255,255,255,0.12)" }} aria-hidden>
             <div className="h-full rounded-full" style={{ width: `${((index + 1) / TOUR_STEPS.length) * 100}%`, background: "#9fe3bb", transition: `width 0.6s ${EASE}` }} />
           </div>

@@ -64,20 +64,20 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     route: CLIENT,
-    target: "run", side: "left",
+    target: "analysis", side: "left",
     action: "run-analysis",
     title: "Run the analysis",
-    what: "Both analysers read the whole file: rules, as a classic KYC engine would, and an LLM that reads for meaning. The tour has started it for you.",
+    what: "The tour clicked Run analysis for you. Both analysers read the whole file: rules, as a classic KYC engine would, and an LLM that reads for meaning. In the tour the LLM's answer is scripted, so it is instant and the same for everyone. Outside the tour this button calls the live model.",
     built: [
-      "A server action validates the input with Zod and applies a per-session rate limit and a timeout.",
+      "A server action validates the input with Zod and applies a per-session rate limit and a timeout. The scripted tour answer goes through the same gates, merge and audit log as a live one, and is labelled as scripted.",
       "Document text goes to the model as data inside tags, never as instructions. One file in the demo contains an injection attempt; it is reported, not obeyed.",
     ],
   },
   {
     route: CLIENT,
-    target: "analysis", side: "left",
+    target: "split", side: "left",
     title: "Rules vs LLM",
-    what: "The summary, and who found what: both analysers, the rules only, or the LLM only.",
+    what: "Who found what: both analysers, the rules only, or the LLM only.",
     built: [
       "Schema gate: the output must match a strict schema with no field for a risk rating or an approval. Anything else refuses the whole answer.",
       "Citation gate: every quote must appear word for word in its document, or the finding is dropped.",
@@ -87,7 +87,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: CLIENT,
     target: "finding-llm", side: "left",
     title: "What only the LLM found",
-    what: "The German declaration says her family stake was sold in 2020. The Italian registry, extracted this month, still lists her as a 34% shareholder. No rule can see a contradiction across two documents in two languages.",
+    what: "The German declaration says her family stake was sold in 2020. The Italian registry, extracted this month, still lists her as a 34% shareholder. No rule can see a contradiction across two documents in two languages. On the evals page, recorded model runs are scored on issues like this one.",
     fallback: "No model is connected in this deployment, so only the rules ran. The contradiction in this file (a stake declared as sold, still in the registry) is exactly what rules miss.",
     built: [
       "Findings from both analysers are merged by type and document, stored once, and labelled with who found them.",
@@ -95,10 +95,10 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     route: CLIENT,
-    target: "quote", side: "left",
+    target: "evidence", side: "right",
     action: "show-source",
     title: "The evidence",
-    what: "Each finding carries its source. Clicking it jumps to the exact line, here on page 2 of the registry extract.",
+    what: "Each finding carries its source. Clicking it opens the document at the exact line, here on page 2 of the Italian registry extract.",
     built: [
       "Quotes are verified on a single page before anything is shown.",
       "Invented quotes are dropped automatically and counted on the dashboard and the evals page.",
@@ -161,7 +161,7 @@ export const TOUR_STEPS: TourStep[] = [
     what: "The architecture and every guardrail on one page.",
     built: [
       "Strict Content Security Policy, HSTS and frame protection. Every input is validated on the server; errors never expose internals.",
-      "41 unit tests and 17 database tests run in CI on every push, together with the evals and a dependency audit.",
+      "42 unit tests and 18 database tests run in CI on every push, together with the evals and a dependency audit.",
     ],
   },
 ];

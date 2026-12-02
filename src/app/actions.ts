@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { ClientIdSchema, DecisionInputSchema } from "@/domain/schemas";
 import { llmChain } from "@/server/ai";
+import { tourScriptSource } from "@/server/ai/tour-script";
 import { requestContext } from "@/server/context";
 import { env } from "@/server/env";
 import { UserFacingError } from "@/server/errors";
@@ -27,6 +28,17 @@ export async function runAnalysisAction(clientId: string): Promise<ActionResult>
   return guarded(async () => {
     const id = ClientIdSchema.parse(clientId);
     await analyseClient(await requestContext(), llmChain(id), id, { perHour: env.aiRunsPerHour, dailyLive: env.aiDailyLiveRuns });
+  });
+}
+
+/**
+ * The same analysis, with the LLM part replaced by the scripted tour answer, so the guided tour is
+ * instant and reliable. The rules, gates, merge, storage and audit log run exactly as usual.
+ */
+export async function runTourAnalysisAction(clientId: string): Promise<ActionResult> {
+  return guarded(async () => {
+    const id = ClientIdSchema.parse(clientId);
+    await analyseClient(await requestContext(), { primary: tourScriptSource, fallback: null }, id, { perHour: env.aiRunsPerHour, dailyLive: env.aiDailyLiveRuns });
   });
 }
 

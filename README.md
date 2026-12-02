@@ -26,7 +26,7 @@ The LLM rows appear after `npm run eval:record` (see below). Nothing on that pag
 
 **Review memo.** Sign-off produces the periodic review memo, as a page and as a PDF: required actions with the reviewer's wording, evidence with document and page, dismissed findings, documents examined and audit references. It is built from human decisions only; no model writes into it.
 
-**Guided tour.** A two-minute tour drives the real app: it opens a client, runs the analysis, shows the evidence, signs off, then visits the memo, the evals and the audit log. At each step it explains what the screen does and how that part is built. It is offered once and never starts by itself.
+**Guided tour.** A two-minute tour drives the real app: it opens a client, runs the analysis, shows the evidence, signs off, then visits the memo, the evals and the audit log. At each step it explains what the screen does and how that part is built. It is offered once and never starts by itself. Inside the tour the LLM part of the analysis is a scripted answer (the hand-labelled answer key), so the walkthrough takes seconds, costs nothing and looks the same for every visitor. It passes through the same gates, merge and audit log as a live answer and is labelled "LLM answer scripted for the tour" wherever it appears. Outside the tour, Run analysis calls the configured model.
 
 **Real documents.** Each document has pages, a language and an issuer, and opens as a PDF rendered from exactly the text the analysers read.
 
@@ -57,7 +57,7 @@ flowchart LR
 ```
 
 * **Model-agnostic.** Claude through the Anthropic API, or any OpenAI-compatible endpoint for an in-house model. Same contract, same gates, same evals.
-* **LLM source chain.** A live model when configured; otherwise the latest recorded run on these exact documents; in development only, a simulated answer key that is labelled as such everywhere.
+* **LLM source chain.** A live model when configured; otherwise the latest recorded run on these exact documents; in development only, a simulated answer key that is labelled as such everywhere. The guided tour always uses its own scripted answer, labelled as scripted, and never touches the live budget.
 * **Isolation by design.** Each visitor gets an anonymous workspace in an HttpOnly cookie signed with HMAC-SHA256. Composite foreign keys `(id, workspace_id)` make the database refuse a decision on another workspace's finding.
 * **No browser access to data.** Row level security is on with no policies; privileges are revoked from Supabase's public roles.
 * **Hardened web layer.** Strict CSP without third-party origins, HSTS, frame denial, server-side validation of every input, generic error messages.
@@ -100,7 +100,7 @@ This sends the ten fictional files to Claude, stores the raw output in `src/data
 ## Deploy (Vercel + Supabase)
 
 1. Create a Supabase project and run `DATABASE_URL=<direct connection> npm run db:setup`.
-2. Import the repository in Vercel and set `SESSION_SECRET`, `DATA_BACKEND=postgres`, `DATABASE_URL` (pooled), `REPO_URL` (link shown at the end of the tour), and `ANTHROPIC_API_KEY` for live analyses. Set a monthly spend limit in the Anthropic Console as well.
+2. Import the repository in Vercel and set `SESSION_SECRET`, connect a Postgres database from the Storage tab (the build applies the migrations; `DATABASE_URL` is detected automatically), `REPO_URL` (link shown at the end of the tour), and `ANTHROPIC_API_KEY` for live analyses. Set a monthly spend limit in the Anthropic Console as well.
 3. Schedule `select purge_expired_workspaces();` daily (Supabase cron) to remove demo sessions older than 24 hours.
 
 ## Tests
@@ -126,7 +126,7 @@ src/
     evaluation.ts       recall, precision, false alarms
   data/llm-runs/        recorded model runs (raw output, model, prompt version)
   server/
-    ai/                 prompt, Claude, recorded replay, simulated answer key, source chain
+    ai/                 prompt, Claude, recorded replay, simulated answer key, tour script, source chain
     repo/               repository contract, in-memory and PostgreSQL implementations
     review-service.ts   analysis, decisions, sign-off, memo, views
     pdf.ts              document and memo PDFs

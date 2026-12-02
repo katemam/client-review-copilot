@@ -131,7 +131,7 @@ export function llmSourceLabel(run: Pick<AiRun, "llmMode" | "model" | "llmStatus
   switch (run.llmMode) {
     case "live": return run.provider === "anthropic" ? `Claude live · ${run.model}` : `In-house model · ${run.model}`;
     case "recorded": return `Recorded run · ${run.model}`;
-    case "simulated": return "Simulated LLM (answer key)";
+    case "simulated": return run.model === "tour-script" ? "LLM answer scripted for the tour" : "Simulated LLM (answer key)";
     default: return "Rules only";
   }
 }
