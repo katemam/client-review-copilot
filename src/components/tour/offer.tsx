@@ -19,6 +19,15 @@ const MOTION = `
 .offer-quote { animation: offer-in 0.5s ease 1.4s both; }
 .offer-quote::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; border-radius: 2px; background: #9fe3bb; transform-origin: top; animation: offer-line 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1.4s both; }
 .offer-glow { position: absolute; inset: -30%; pointer-events: none; background: radial-gradient(38% 32% at 50% 42%, rgba(159, 227, 187, 0.32), transparent 70%); animation: offer-glow 8s ease-in-out infinite alternate; }
+.offer-box { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); min-height: 440px; }
+.offer-text { padding: 48px 44px; }
+.offer-art { display: grid; }
+@media (max-width: 640px) {
+  .offer-box { grid-template-columns: 1fr; min-height: 0; }
+  .offer-text { padding: 32px 26px 26px; }
+  .offer-art { display: none; }
+  .offer-actions { flex-direction: column; align-items: stretch !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   .offer-float, .offer-card, .offer-chip, .offer-title, .offer-quote, .offer-quote::before, .offer-glow { animation: none; }
 }
@@ -37,21 +46,22 @@ export function TourOffer({ onStart, onSkip }: { onStart: () => void; onSkip: ()
     <div ref={dialog} tabIndex={-1} className="tour-veil print:hidden outline-none" role="dialog" aria-modal="true" aria-labelledby="tour-offer-title"
       onKeyDown={(e) => { if (e.key === "Escape") onSkip(); }}
       style={{ position: "fixed", inset: 0, zIndex: 50, display: "grid", placeItems: "center", padding: 24, background: "rgba(6, 18, 12, 0.42)" }}>
-      <div className="tour-pop" style={{
-        width: "100%", maxWidth: 820, minHeight: 440, display: "grid", gridTemplateColumns: "minmax(0, 1.15fr) minmax(0, 0.85fr)",
+      <style>{MOTION}</style>
+      <div className="tour-pop offer-box" style={{
+        width: "100%", maxWidth: 820,
         background: "#ffffff", borderRadius: 28, overflow: "hidden",
         boxShadow: "0 40px 100px -30px rgba(4, 18, 11, 0.55), 0 0 0 1px rgba(14, 42, 30, 0.06)",
       }}>
-        <div style={{ padding: "48px 44px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+        <div className="offer-text" style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}>
           <h2 id="tour-offer-title" style={{ margin: 0, fontSize: 34, fontWeight: 300, lineHeight: 1.1, letterSpacing: "-0.03em", color: INK }}>
             See how a review works
           </h2>
           <p style={{ margin: "14px 0 0", fontSize: 15.5, lineHeight: 1.55, color: MUTED }}>
             A two-minute walk through one client review.
           </p>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 34 }}>
+          <div className="offer-actions" style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 34 }}>
             <button onClick={onStart}
-              style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 44, padding: "0 20px", borderRadius: 999, border: 0, cursor: "pointer", fontSize: 14.5, fontWeight: 500, color: "#fff", background: BRAND, whiteSpace: "nowrap" }}>
+              style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, height: 44, padding: "0 20px", borderRadius: 999, border: 0, cursor: "pointer", fontSize: 14.5, fontWeight: 500, color: "#fff", background: BRAND, whiteSpace: "nowrap" }}>
               Start the tour <ArrowRight size={16} />
             </button>
             <button onClick={onSkip}
@@ -62,11 +72,10 @@ export function TourOffer({ onStart, onSkip }: { onStart: () => void; onSkip: ()
         </div>
 
         {/* The app's own sky, with one finding from the tour floating on it. */}
-        <div aria-hidden style={{
-          position: "relative", overflow: "hidden", display: "grid", placeItems: "center", padding: 32,
+        <div aria-hidden className="offer-art" style={{
+          position: "relative", overflow: "hidden", placeItems: "center", padding: 32,
           background: "radial-gradient(120% 70% at 85% 110%, rgba(232,238,228,0.95) 0%, rgba(232,238,228,0) 60%), radial-gradient(80% 55% at 70% 0%, rgba(58,96,78,0.9) 0%, rgba(58,96,78,0) 70%), linear-gradient(180deg, #0d271c 0%, #1d3d30 35%, #4f6d5f 62%, #a8b9ad 86%, #dde4dc 100%)",
         }}>
-          <style>{MOTION}</style>
           <div className="offer-glow" />
           <div className="offer-float" style={{ position: "relative", width: "100%", maxWidth: 250 }}>
           <div className="offer-card" style={{ position: "relative", width: "100%", background: "#ffffff", borderRadius: 16, padding: "14px 16px 15px", boxShadow: "0 24px 50px -20px rgba(4,18,11,0.6)" }}>

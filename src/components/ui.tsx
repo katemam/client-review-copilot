@@ -7,10 +7,10 @@ export function PageHeader({ eyebrow, title, description, actions }: {
   eyebrow?: ReactNode; title: ReactNode; description?: ReactNode; actions?: ReactNode;
 }) {
   return (
-    <header className="mb-9 flex items-end justify-between gap-6 text-white">
+    <header className="mb-7 flex flex-col items-start justify-between gap-4 text-white sm:mb-9 sm:flex-row sm:items-end sm:gap-6">
       <div className="min-w-0">
         {eyebrow && <div className="mb-3 text-[13px] text-white/60">{eyebrow}</div>}
-        <h1 className="text-[44px] font-light leading-[1.05] tracking-[-0.035em]">{title}</h1>
+        <h1 className="text-[34px] font-light leading-[1.05] tracking-[-0.035em] sm:text-[44px]">{title}</h1>
         {description && <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-white/72">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
@@ -93,8 +93,8 @@ export function DueChip({ days }: { days: number }) {
 
 export function Property({ label, icon, children }: { label: string; icon?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex min-h-[34px] items-center gap-3 rounded-lg px-1 text-[14px]">
-      <div className="flex w-[150px] shrink-0 items-center gap-2 text-white/55">
+    <div className="flex min-h-[34px] flex-col items-start gap-1 rounded-lg px-1 py-1 text-[14px] md:flex-row md:items-center md:gap-3 md:py-0">
+      <div className="flex shrink-0 items-center gap-2 text-[12.5px] text-white/55 md:w-[150px] md:text-[14px]">
         <span className="text-white/40">{icon}</span>
         {label}
       </div>

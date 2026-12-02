@@ -44,10 +44,10 @@ export default async function ClientReviewPage({ params }: Props) {
         actions={<StatusBadge status={view.status} />}
       />
 
-      <div className="glass-dark mb-8 grid grid-cols-1 gap-x-8 rounded-[22px] px-5 py-3.5 md:grid-cols-2 xl:grid-cols-3">
+      <div className="glass-dark mb-6 grid grid-cols-2 gap-x-4 gap-y-2 rounded-[22px] px-4 py-3.5 sm:mb-8 md:gap-x-8 md:gap-y-0 md:px-5 xl:grid-cols-3">
         <Property label="Risk rating" icon={<Flag className="size-4" />}><RiskBadge rating={client.riskRating} /></Property>
         <Property label="Next review" icon={<CalendarClock className="size-4" />}>
-          <span className="flex items-center gap-2">{formatShort(client.nextReviewOn)} <DueChip days={due} /></span>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">{formatShort(client.nextReviewOn)} <DueChip days={due} /></span>
         </Property>
         <Property label="Last review" icon={<CalendarCheck className="size-4" />}>{formatShort(client.lastReviewOn)}</Property>
         <Property label="Address on file" icon={<Home className="size-4" />}>{client.addressOnFile}</Property>

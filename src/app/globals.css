@@ -74,6 +74,13 @@
 }
 .app-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.25) transparent; }
 
+/* On a phone the app uses the whole screen: no bezel, no rounded frame. */
+@media (max-width: 640px) {
+  .app-frame { inset: 0; border-radius: 0; }
+}
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
 /* Frosted panels. Light glass carries content; dark glass carries the assistant's voice and navigation. */
 .glass {
   background: rgba(255, 255, 255, 0.9);

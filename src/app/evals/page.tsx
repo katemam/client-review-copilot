@@ -77,7 +77,7 @@ export default function EvalsPage() {
       <Card className="mb-6 overflow-hidden">
         <CardHeader title="Leaderboard" subtitle={`Answer key ${answerKeyVersion} · files as of ${formatShort(asOf)}`} />
         <div className="overflow-x-auto">
-          <table className="w-full text-[13px]">
+          <table className="w-full min-w-[720px] text-[13px]">
             <thead className="bg-surface text-left text-[12px] text-muted">
               <tr className="[&>th]:px-4 [&>th]:py-2.5 [&>th]:font-medium">
                 <th>Analyser</th><th>Version</th><th>Recall</th><th>Precision</th><th>Found</th><th>False alarms</th>
@@ -123,7 +123,7 @@ export default function EvalsPage() {
       <Card className="mb-6 overflow-hidden">
         <CardHeader title="Issue by issue" subtitle="What each analyser found, against the answer key" />
         <div className="overflow-x-auto">
-          <table className="w-full text-[13px]">
+          <table className="w-full min-w-[860px] text-[13px]">
             <thead className="bg-surface text-left text-[12px] text-muted">
               <tr className="[&>th]:px-4 [&>th]:py-2.5 [&>th]:font-medium">
                 <th>Client</th><th>Expected finding</th><th>Why it is hard or easy</th>

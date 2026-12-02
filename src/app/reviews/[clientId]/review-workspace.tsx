@@ -100,7 +100,7 @@ export function ReviewWorkspace(props: Props) {
           ))}
         </div>
         {doc && (
-          <div className="px-7 py-6">
+          <div className="px-4 py-5 sm:px-7 sm:py-6">
             <div className="mb-5 flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <div className="text-[17px] font-semibold tracking-tight text-ink">{doc.title}</div>
@@ -114,7 +114,7 @@ export function ReviewWorkspace(props: Props) {
             </div>
             <div className="space-y-4">
               {doc.pages.map((page, pi) => (
-                <div key={pi} id={`page-${doc.id}-${pi + 1}`} data-tour={highlight?.page === pi + 1 ? "evidence" : undefined} className="paper scroll-mt-6 rounded-[14px] px-6 py-5">
+                <div key={pi} id={`page-${doc.id}-${pi + 1}`} data-tour={highlight?.page === pi + 1 ? "evidence" : undefined} className="paper scroll-mt-6 rounded-[14px] px-4 py-4 sm:px-6 sm:py-5">
                   <div className="mb-3 flex items-center justify-between text-[11.5px] text-faint">
                     <span>Page {pi + 1} of {doc.pages.length}</span>
                     <span>{LANGUAGE_LABELS[doc.language]}</span>
@@ -146,7 +146,7 @@ export function ReviewWorkspace(props: Props) {
       </Card>
 
       {/* AI review */}
-      <div className="space-y-4 xl:sticky xl:top-6">
+      <div className="order-first space-y-4 xl:sticky xl:top-6 xl:order-none">
         {error && (
           <div className="animate-in flex items-start gap-2 rounded-xl border border-high/20 bg-high-soft px-4 py-3 text-[13px] text-high">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" /> {error}
@@ -239,14 +239,14 @@ export function ReviewWorkspace(props: Props) {
                 <div className="flex text-[12.5px]">
                   {(["all", "rules", "llm"] as const).map((f) => (
                     <button key={f} onClick={() => setFilter(f)}
-                      className={clsx("rounded-full px-3 py-1.5 font-medium transition-colors", filter === f ? "bg-white text-pine" : "text-white/70 hover:text-white")}>
+                      className={clsx("whitespace-nowrap rounded-full px-3 py-1.5 font-medium transition-colors", filter === f ? "bg-white text-pine" : "text-white/70 hover:text-white")}>
                       {f === "all" ? `All ${findings.length}` : f === "rules" ? `Rules ${split.rules + split.both}` : `LLM ${split.llm + split.both}`}
                     </button>
                   ))}
                 </div>
-                <div className="flex items-center gap-2 text-[12.5px] text-white/70">
+                <div className="flex items-center gap-2 whitespace-nowrap text-[12.5px] text-white/70">
                   {decided} of {findings.length} decided
-                  <div className="h-1.5 w-16 overflow-hidden rounded-full bg-white/15">
+                  <div className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-white/15 sm:block">
                     <div className="h-full rounded-full bg-[#9fe3bb] transition-all" style={{ width: `${(decided / findings.length) * 100}%` }} />
                   </div>
                 </div>

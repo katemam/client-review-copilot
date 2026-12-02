@@ -190,7 +190,7 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
         if (id !== runId.current) return;
         const el = q(step.target);
         if (found && el) {
-          frame(el, Boolean(step.side));
+          frame(el, Boolean(step.side) && window.innerWidth >= 640);
           target.current = el;
           await settle(el);
           if (id !== runId.current) return;
@@ -272,7 +272,8 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
   }
 
   const last = index === TOUR_STEPS.length - 1;
-  const compact = viewport.h < 820;
+  const phone = viewport.w < 640;
+  const compact = phone || viewport.h < 820;
   const pad = PAD;
   const margin = MARGIN;
   const motion = reducedMotion() ? "none" : `top 0.6s ${EASE}, left 0.6s ${EASE}, width 0.6s ${EASE}, height 0.6s ${EASE}, transform 0.6s ${EASE}`;
@@ -285,7 +286,10 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
   let spot = rect;
   const pinnedWidth = Math.min(MAX_SIDE, viewport.w - 32);
   const side = TOUR_STEPS[layoutIndex ?? index]?.side;
-  if (side && viewport.w >= pinnedWidth + margin * 2) {
+  if (phone) {
+    // A phone has no room beside anything: the caption is a sheet at the bottom, the element above it.
+    place = { left: 8, width: viewport.w - 16, top: viewport.h - captionH - 8 };
+  } else if (side && viewport.w >= pinnedWidth + margin * 2) {
     // Pinned: the caption does not follow the pointer while it clicks through several controls.
     place = { top: Math.max(margin, (viewport.h - captionH) / 2), left: side === "left" ? margin : viewport.w - pinnedWidth - margin, width: pinnedWidth };
   } else if (anchor) {
@@ -306,7 +310,7 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
   // spotlight shows the element's top part, which is what the caption talks about.
   const capTop = Number(place.top ?? 0), capLeft = Number(place.left ?? 0), capW = Number(place.width ?? 0);
   const sharesColumn = rect && capLeft < rect.left + rect.width + pad && capLeft + capW > rect.left - pad;
-  if (rect && sharesColumn && !side) {
+  if (rect && sharesColumn && (phone || !side)) {
     const top = Math.max(rect.top, margin + pad);
     const bottom = rect.top + rect.height;
     if (capTop > top + 100 && bottom + pad + margin > capTop) {
@@ -351,7 +355,8 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
           boxShadow: "0 30px 80px -24px rgba(0,0,0,0.8), 0 0 0 1px rgba(0,0,0,0.2)",
           transition: reducedMotion() ? "none" : `top 0.6s ${EASE}, left 0.6s ${EASE}`,
         }}>
-        <div key={index} className={compact ? "tour-fade px-5 pb-3.5 pt-4" : "tour-fade px-6 pb-5 pt-5"}>
+        <div key={index} className={compact ? "tour-fade px-5 pb-3.5 pt-4" : "tour-fade px-6 pb-5 pt-5"}
+          style={phone ? { maxHeight: viewport.h * 0.46, overflowY: "auto" } : undefined}>
           <div className={compact ? "mb-2 flex items-center justify-between" : "mb-3 flex items-center justify-between"}>
             <span className="rounded-full px-2.5 py-1 text-[12px] font-medium" style={{ background: "rgba(159,227,187,0.14)", color: "#9fe3bb" }}>
               {index + 1} of {TOUR_STEPS.length}

@@ -20,15 +20,15 @@ export default async function ReviewsPage() {
   const day = fromISODate(ctx.today);
 
   return (
-    <div className="grid grid-cols-1 gap-10 lg:grid-cols-[260px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-7 sm:gap-10 lg:grid-cols-[260px_minmax(0,1fr)]">
       {/* The day at a glance, set like a clock on a lock screen. */}
       <aside className="animate-in text-white lg:sticky lg:top-6 lg:self-start">
-        <div className="text-[56px] font-light leading-[0.98] tracking-[-0.045em]">
+        <div className="text-[42px] font-light leading-[0.98] tracking-[-0.045em] sm:text-[56px]">
           {day.toLocaleDateString("en-GB", { weekday: "short" })}
           <br />
           {day.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
         </div>
-        <p className="mt-6 text-[19px] font-light leading-snug tracking-[-0.01em] text-white/85">
+        <p className="mt-4 text-[17px] font-light sm:mt-6 sm:text-[19px] leading-snug tracking-[-0.01em] text-white/85">
           {overdue} reviews overdue, {dueSoon} due within 30 days{signedOff > 0 ? `, ${signedOff} signed off today` : ""}.
         </p>
         <p className="mt-4 max-w-[30ch] text-[13.5px] leading-relaxed text-white/60">
@@ -37,7 +37,7 @@ export default async function ReviewsPage() {
       </aside>
 
       <section data-tour="queue" className="glass animate-in overflow-hidden rounded-[26px]" aria-label="Periodic review queue">
-        <div className="flex items-baseline justify-between px-6 pb-3 pt-5">
+        <div className="flex items-baseline justify-between gap-3 px-5 pb-3 pt-5 sm:px-6">
           <h1 className="text-[17px] font-semibold tracking-tight">Periodic reviews</h1>
           <span className="text-[12.5px] text-muted">{rows.length} clients, soonest first</span>
         </div>
@@ -45,7 +45,7 @@ export default async function ReviewsPage() {
           {rows.map(({ client, dueInDays, status, openFindings, highFindings }) => (
             <li key={client.id}>
               <Link href={`/reviews/${client.id}`}
-                className="group grid grid-cols-[minmax(0,1.9fr)_minmax(0,0.85fr)_100px_minmax(0,1.45fr)_minmax(0,1.15fr)_16px] items-center gap-4 rounded-2xl px-4 py-3 transition-colors hover:bg-white">
+                className="group grid grid-cols-[minmax(0,1fr)_16px] items-center gap-x-3 gap-y-2 rounded-2xl px-3 py-3 transition-colors hover:bg-white md:grid-cols-[minmax(0,1.9fr)_minmax(0,0.85fr)_100px_minmax(0,1.45fr)_minmax(0,1.15fr)_16px] md:gap-4 md:px-4">
                 <div className="flex min-w-0 items-center gap-3">
                   <ClientAvatar client={client} size={38} />
                   <div className="min-w-0">
@@ -53,19 +53,22 @@ export default async function ReviewsPage() {
                     <div className="truncate text-[12.5px] text-muted">{client.segment} {client.kind === "entity" ? "entity" : "individual"}, RM {client.relationshipManager}</div>
                   </div>
                 </div>
-                <div className="truncate text-[13px] text-ink-2">{client.domicile}</div>
-                <div><RiskBadge rating={client.riskRating} /></div>
-                <div className="flex items-center gap-1.5 whitespace-nowrap">
-                  <span className="tabular-nums text-[13px] text-ink-2">{formatShort(client.nextReviewOn)}</span>
-                  <DueChip days={dueInDays} />
+                <ChevronRight className="size-4 text-faint md:order-last transition-transform group-hover:translate-x-0.5 group-hover:text-ink-2" />
+                {/* One wrapped line on a phone; separate columns from md up (display: contents). */}
+                <div className="col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 pl-[50px] md:contents">
+                  <div className="truncate text-[12.5px] text-muted md:text-[13px] md:text-ink-2">{client.domicile}</div>
+                  <div><RiskBadge rating={client.riskRating} /></div>
+                  <div className="flex items-center gap-1.5 whitespace-nowrap">
+                    <span className="tabular-nums text-[13px] text-ink-2">{formatShort(client.nextReviewOn)}</span>
+                    <DueChip days={dueInDays} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <StatusBadge status={status} />
+                    {openFindings > 0 && (
+                      <span className="text-[12px] text-muted">{openFindings} open{highFindings > 0 ? `, ${highFindings} high` : ""}</span>
+                    )}
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <StatusBadge status={status} />
-                  {openFindings > 0 && (
-                    <span className="text-[12px] text-muted">{openFindings} open{highFindings > 0 ? `, ${highFindings} high` : ""}</span>
-                  )}
-                </div>
-                <ChevronRight className="size-4 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-ink-2" />
               </Link>
             </li>
           ))}

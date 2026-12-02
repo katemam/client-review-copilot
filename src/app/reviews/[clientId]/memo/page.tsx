@@ -43,8 +43,8 @@ export default async function MemoPage({ params }: Props) {
 
   return (
     <div className="animate-in">
-      <div className="mb-6 flex items-center justify-between print:hidden">
-        <Link href={`/reviews/${client.id}`} className="glass-dark flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] text-white/80 hover:text-white">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2 print:hidden">
+        <Link href={`/reviews/${client.id}`} className="glass-dark flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[12.5px] text-white/80 hover:text-white">
           <ArrowLeft className="size-4" /> Back to the review
         </Link>
         <div className="flex gap-2">
@@ -55,20 +55,20 @@ export default async function MemoPage({ params }: Props) {
         </div>
       </div>
 
-      <Card tour="memo" className="mx-auto max-w-[820px] !bg-white px-14 py-12 print:border-0 print:shadow-none">
+      <Card tour="memo" className="mx-auto max-w-[820px] !bg-white px-5 py-8 sm:px-14 sm:py-12 print:border-0 print:shadow-none">
         <div className="flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-brand">
           <ScrollText className="size-4" /> Periodic KYC review memo
         </div>
-        <h1 className="mt-3 text-[30px] font-semibold leading-tight tracking-[-0.02em]">{client.name}</h1>
+        <h1 className="mt-3 text-[24px] font-semibold sm:text-[30px] leading-tight tracking-[-0.02em]">{client.name}</h1>
         <p className="mt-1 text-[14px] text-muted">
           {client.id} · {client.segment} · {client.kind === "entity" ? "Legal entity" : "Private individual"} · {client.domicile}
         </p>
 
-        <dl className="mt-7 grid grid-cols-[170px_1fr] gap-x-6 gap-y-2.5 border-y border-line py-5 text-[13.5px]">
+        <dl className="mt-7 grid grid-cols-1 gap-x-6 gap-y-1 border-y border-line py-5 text-[13.5px] sm:grid-cols-[170px_1fr] sm:gap-y-2.5 [&>dd]:mb-2 sm:[&>dd]:mb-0">
           <dt className="text-muted">Review as of</dt><dd>{formatShort(memo.asOf)}</dd>
           <dt className="text-muted">Relationship manager</dt><dd>{client.relationshipManager}</dd>
           <dt className="text-muted">Risk rating</dt>
-          <dd className="flex items-center gap-2"><RiskBadge rating={client.riskRating} /><span className="text-[12.5px] text-muted">unchanged; set by Compliance, never by this tool</span></dd>
+          <dd className="flex flex-wrap items-center gap-2"><RiskBadge rating={client.riskRating} /><span className="text-[12.5px] text-muted">unchanged; set by Compliance, never by this tool</span></dd>
           <dt className="text-muted">Address on file</dt><dd>{client.addressOnFile}</dd>
           <dt className="text-muted">Signed off</dt>
           <dd>{signed.toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short" })} · demo reviewer</dd>
@@ -80,7 +80,7 @@ export default async function MemoPage({ params }: Props) {
           {memo.actions.length === 0 && <p className="mt-2 text-[14px] text-muted">None. The file is complete and current.</p>}
           <ol className="mt-4 space-y-5">
             {memo.actions.map((a, i) => (
-              <li key={a.id} className="grid grid-cols-[28px_1fr] gap-2">
+              <li key={a.id} className="grid grid-cols-[22px_1fr] gap-2 sm:grid-cols-[28px_1fr]">
                 <span className="pt-0.5 text-[14px] font-semibold text-faint">{i + 1}.</span>
                 <div>
                   <div className="text-[15px] font-medium leading-snug">{a.wording}</div>
@@ -93,7 +93,7 @@ export default async function MemoPage({ params }: Props) {
                   <p className="mt-2 text-[13.5px] leading-relaxed text-ink-2">{a.explanation}</p>
                   <div className="mt-2 rounded-lg border border-line bg-surface px-3 py-2">
                     <div className="mb-0.5 text-[11.5px] text-muted">{a.documentTitle} · {a.documentId} · page {a.page}</div>
-                    <div className="font-mono text-[12px] text-ink-2">{a.quote}</div>
+                    <div className="break-words font-mono text-[12px] text-ink-2">{a.quote}</div>
                   </div>
                 </div>
               </li>
