@@ -74,9 +74,12 @@
 }
 .app-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.25) transparent; }
 
-/* On a phone the app uses the whole screen: no bezel, no rounded frame. */
-@media (max-width: 640px) {
+/* Phone (below md): the app uses the whole screen, sections live in a bottom tab bar. */
+@media (max-width: 767px) {
   .app-frame { inset: 0; border-radius: 0; }
+  .app-scroll { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+  .tab-bar { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  html { -webkit-tap-highlight-color: transparent; }
 }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

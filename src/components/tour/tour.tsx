@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Compass, ShieldCheck, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, Compass, ShieldCheck, X } from "lucide-react";
 import { TourOffer } from "./offer";
 import { setTourActive } from "./state";
 import { TOUR_STEPS, type TourAction } from "./steps";
@@ -14,7 +14,9 @@ const MIN_SIDE = 340;    // narrowest caption that still reads well beside an el
 const MAX_SIDE = 460;
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const q = (name: string) => document.querySelector<HTMLElement>(`[data-tour="${name}"]`);
+// The first visible element with this marker (the phone and the laptop top bars each have one).
+const q = (name: string) =>
+  [...document.querySelectorAll<HTMLElement>(`[data-tour="${name}"]`)].find((el) => el.getClientRects().length > 0) ?? null;
 const noopSubscribe = () => () => {};
 // Offered once per visit (browser tab session), so everyone who opens the link gets the choice.
 const readSeen = () => { try { return sessionStorage.getItem(SEEN_KEY) === "1"; } catch { return true; } };
@@ -74,6 +76,8 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
   // The step whose layout is on screen. It changes only once the step's clicks are done, so the
   // caption does not jump over the control the pointer is about to click.
   const [layoutIndex, setLayoutIndex] = useState<number | null>(null);
+  // On a phone the "How it is built" notes fold away, so the card stays small.
+  const [openBuilt, setOpenBuilt] = useState<number | null>(null);
   const [missing, setMissing] = useState(false);
   const [cursor, setCursor] = useState<Cursor>({ x: 0, y: 0, visible: false, click: 0 });
   const seen = useSyncExternalStore(noopSubscribe, readSeen, () => true);
@@ -288,7 +292,7 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
   const side = TOUR_STEPS[layoutIndex ?? index]?.side;
   if (phone) {
     // A phone has no room beside anything: the caption is a sheet at the bottom, the element above it.
-    place = { left: 8, width: viewport.w - 16, top: viewport.h - captionH - 8 };
+    place = { left: 10, width: viewport.w - 20, top: viewport.h - captionH - 12 };
   } else if (side && viewport.w >= pinnedWidth + margin * 2) {
     // Pinned: the caption does not follow the pointer while it clicks through several controls.
     place = { top: Math.max(margin, (viewport.h - captionH) / 2), left: side === "left" ? margin : viewport.w - pinnedWidth - margin, width: pinnedWidth };
@@ -356,7 +360,7 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
           transition: reducedMotion() ? "none" : `top 0.6s ${EASE}, left 0.6s ${EASE}`,
         }}>
         <div key={index} className={compact ? "tour-fade px-5 pb-3.5 pt-4" : "tour-fade px-6 pb-5 pt-5"}
-          style={phone ? { maxHeight: viewport.h * 0.46, overflowY: "auto" } : undefined}>
+          style={phone ? { maxHeight: viewport.h * 0.5, overflowY: "auto" } : undefined}>
           <div className={compact ? "mb-2 flex items-center justify-between" : "mb-3 flex items-center justify-between"}>
             <span className="rounded-full px-2.5 py-1 text-[12px] font-medium" style={{ background: "rgba(159,227,187,0.14)", color: "#9fe3bb" }}>
               {index + 1} of {TOUR_STEPS.length}
@@ -372,10 +376,19 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
           </p>
 
           <div className={compact ? "mt-3 border-t pt-3" : "mt-4 border-t pt-4"} style={{ borderColor: "rgba(255,255,255,0.1)" }}>
+            {phone ? (
+              <button onClick={() => setOpenBuilt((o) => (o === index ? null : index))} aria-expanded={openBuilt === index}
+                className="flex w-full items-center gap-1.5 text-left text-[12.5px] font-medium" style={{ color: "#9fe3bb" }}>
+                <ShieldCheck className="size-4" /> How it is built
+                <ChevronDown className="ml-auto size-4 transition-transform" style={{ transform: openBuilt === index ? "rotate(180deg)" : "none" }} />
+              </button>
+            ) : (
             <div className="mb-2 flex items-center gap-1.5 text-[12.5px] font-medium" style={{ color: "#9fe3bb" }}>
               <ShieldCheck className="size-4" /> How it is built
             </div>
-            <ul className="space-y-1.5">
+            )}
+            {(!phone || openBuilt === index) && (
+            <ul className={phone ? "mt-2 space-y-1.5" : "space-y-1.5"}>
               {step.built.map((b) => (
                 <li key={b} className={compact ? "flex gap-2.5 text-[12.5px] leading-[1.45]" : "flex gap-2.5 text-[13.5px] leading-[1.55]"} style={{ color: "rgba(255,255,255,0.75)" }}>
                   <span className="mt-[8px] size-1.5 shrink-0 rounded-full" style={{ background: "#9fe3bb" }} />
@@ -383,6 +396,7 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
                 </li>
               ))}
             </ul>
+            )}
           </div>
         </div>
 

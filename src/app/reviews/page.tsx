@@ -59,10 +59,10 @@ export default async function ReviewsPage() {
                   <div className="truncate text-[12.5px] text-muted md:text-[13px] md:text-ink-2">{client.domicile}</div>
                   <div><RiskBadge rating={client.riskRating} /></div>
                   <div className="flex items-center gap-1.5 whitespace-nowrap">
-                    <span className="tabular-nums text-[13px] text-ink-2">{formatShort(client.nextReviewOn)}</span>
+                    <span className="hidden tabular-nums text-[13px] text-ink-2 md:inline">{formatShort(client.nextReviewOn)}</span>
                     <DueChip days={dueInDays} />
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className={status === "not_started" && openFindings === 0 ? "hidden flex-wrap items-center gap-1.5 md:flex" : "flex flex-wrap items-center gap-1.5"}>
                     <StatusBadge status={status} />
                     {openFindings > 0 && (
                       <span className="text-[12px] text-muted">{openFindings} open{highFindings > 0 ? `, ${highFindings} high` : ""}</span>

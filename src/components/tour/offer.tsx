@@ -22,12 +22,22 @@ const MOTION = `
 .offer-box { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); min-height: 440px; }
 .offer-text { padding: 48px 44px; }
 .offer-art { display: grid; }
-@media (max-width: 640px) {
-  .offer-box { grid-template-columns: 1fr; min-height: 0; }
-  .offer-text { padding: 32px 26px 26px; }
-  .offer-art { display: none; }
-  .offer-actions { flex-direction: column; align-items: stretch !important; }
+.offer-handle { display: none; }
+/* Phone: a bottom sheet, with the finding card floating above it over the app. */
+@media (max-width: 767px) {
+  .offer-veil { padding: 0 !important; align-items: end !important; place-items: end stretch !important; }
+  .offer-box { grid-template-columns: 1fr; min-height: 0; max-width: none !important; background: transparent !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; }
+  .offer-art { order: -1; background: none !important; padding: 0 28px 22px !important; display: grid; place-items: center; }
+  .offer-glow { display: none; }
+  .offer-text { position: relative; background: #ffffff; border-radius: 28px 28px 0 0; padding: 30px 24px calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 -20px 60px -20px rgba(4, 18, 11, 0.5); animation: offer-sheet 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .offer-handle { display: block; position: absolute; top: 9px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: #d9dfdb; }
+  .offer-heading { font-size: 28px !important; }
+  .offer-actions { flex-direction: column; align-items: stretch !important; gap: 8px !important; margin-top: 24px !important; }
+  .offer-actions button { height: 50px !important; font-size: 15.5px !important; }
+  .offer-actions button + button { background: #f1f4f2 !important; color: #16201b !important; }
 }
+@keyframes offer-sheet { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .offer-text { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) {
   .offer-float, .offer-card, .offer-chip, .offer-title, .offer-quote, .offer-quote::before, .offer-glow { animation: none; }
 }
@@ -43,7 +53,7 @@ export function TourOffer({ onStart, onSkip }: { onStart: () => void; onSkip: ()
   useEffect(() => { dialog.current?.focus({ preventScroll: true }); }, []);
 
   return (
-    <div ref={dialog} tabIndex={-1} className="tour-veil print:hidden outline-none" role="dialog" aria-modal="true" aria-labelledby="tour-offer-title"
+    <div ref={dialog} tabIndex={-1} className="tour-veil offer-veil print:hidden outline-none" role="dialog" aria-modal="true" aria-labelledby="tour-offer-title"
       onKeyDown={(e) => { if (e.key === "Escape") onSkip(); }}
       style={{ position: "fixed", inset: 0, zIndex: 50, display: "grid", placeItems: "center", padding: 24, background: "rgba(6, 18, 12, 0.42)" }}>
       <style>{MOTION}</style>
@@ -53,7 +63,8 @@ export function TourOffer({ onStart, onSkip }: { onStart: () => void; onSkip: ()
         boxShadow: "0 40px 100px -30px rgba(4, 18, 11, 0.55), 0 0 0 1px rgba(14, 42, 30, 0.06)",
       }}>
         <div className="offer-text" style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}>
-          <h2 id="tour-offer-title" style={{ margin: 0, fontSize: 34, fontWeight: 300, lineHeight: 1.1, letterSpacing: "-0.03em", color: INK }}>
+          <span className="offer-handle" aria-hidden />
+          <h2 id="tour-offer-title" className="offer-heading" style={{ margin: 0, fontSize: 34, fontWeight: 300, lineHeight: 1.1, letterSpacing: "-0.03em", color: INK }}>
             See how a review works
           </h2>
           <p style={{ margin: "14px 0 0", fontSize: 15.5, lineHeight: 1.55, color: MUTED }}>

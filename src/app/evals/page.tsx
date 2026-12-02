@@ -49,7 +49,7 @@ export default function EvalsPage() {
       <div data-tour="evals" className="mb-8 flex flex-wrap gap-x-14 gap-y-6 text-white">
         {rows.slice(0, 3).map((r) => (
           <div key={r.id}>
-            <div className="text-[64px] font-light leading-none tracking-[-0.05em]">{pct(r.score.recall)}</div>
+            <div className="text-[52px] font-light leading-none tracking-[-0.05em] md:text-[64px]">{pct(r.score.recall)}</div>
             <div className="mt-2 text-[14px] text-white/80">of the issues found by {r.kind === "rules" ? "the rules" : `${r.label}, ${r.version}`}</div>
             <div className="text-[13px] text-white/55">{pct(r.score.precision)} precision, {r.score.falsePositives} false alarms</div>
           </div>
@@ -76,7 +76,7 @@ export default function EvalsPage() {
 
       <Card className="mb-6 overflow-hidden">
         <CardHeader title="Leaderboard" subtitle={`Answer key ${answerKeyVersion} · files as of ${formatShort(asOf)}`} />
-        <div className="overflow-x-auto">
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[720px] text-[13px]">
             <thead className="bg-surface text-left text-[12px] text-muted">
               <tr className="[&>th]:px-4 [&>th]:py-2.5 [&>th]:font-medium">
@@ -107,6 +107,42 @@ export default function EvalsPage() {
             </tbody>
           </table>
         </div>
+        {/* Phone: one card per analyser instead of a ten-column table. */}
+        <ul className="divide-y divide-line md:hidden">
+          {rows.map((r) => (
+            <li key={r.id} className="px-5 py-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <div className="font-medium text-ink">{r.label}</div>
+                <div className="font-mono text-[11.5px] text-muted">{r.version}</div>
+              </div>
+              <div className="text-[12px] text-faint">{r.recordedAt ? `Recorded ${formatShort(r.recordedAt.slice(0, 10))}` : "Computed live"}</div>
+              <dl className="mt-3 grid grid-cols-2 gap-2">
+                {([
+                  ["Recall", pct(r.score.recall), r.score.recall],
+                  ["Precision", pct(r.score.precision), r.score.precision],
+                  ["Found", `${r.score.truePositives} of ${r.score.truePositives + r.score.falseNegatives}`, null],
+                  ["False alarms", String(r.score.falsePositives), null],
+                ] as const).map(([label, value, bar]) => (
+                  <div key={label} className="rounded-xl bg-surface px-3 py-2.5">
+                    <dt className="text-[11.5px] text-muted">{label}</dt>
+                    <dd className="mt-0.5 text-[20px] font-light tabular-nums leading-tight tracking-tight text-ink">{value}</dd>
+                    {bar != null && (
+                      <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-hover" aria-hidden>
+                        <div className="h-full rounded-full bg-brand" style={{ width: `${bar * 100}%` }} />
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </dl>
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-muted">
+                <span>{r.score.citationRejected} of {r.score.proposed} citations dropped</span>
+                <span>{r.score.schemaFailures} schema failures</span>
+                {r.score.injectionReported ? <Badge tone="brand">Injection reported</Badge> : <Badge tone="high">Injection missed</Badge>}
+                <span>{r.tokens != null ? `${Math.round(r.tokens / 1000)}k tokens, ${((r.avgLatencyMs ?? 0) / 1000).toFixed(1)} s per file` : "No model call"}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
         {llmRows.length === 0 && (
           <div className="flex items-start gap-3 border-t border-line bg-surface px-5 py-4 text-[13px] text-muted">
             <Terminal className="mt-0.5 size-4 shrink-0 text-faint" />
@@ -122,7 +158,7 @@ export default function EvalsPage() {
 
       <Card className="mb-6 overflow-hidden">
         <CardHeader title="Issue by issue" subtitle="What each analyser found, against the answer key" />
-        <div className="overflow-x-auto">
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[860px] text-[13px]">
             <thead className="bg-surface text-left text-[12px] text-muted">
               <tr className="[&>th]:px-4 [&>th]:py-2.5 [&>th]:font-medium">
@@ -148,6 +184,42 @@ export default function EvalsPage() {
               ))}
             </tbody>
           </table>
+        </div>
+        {/* Phone: grouped by client; the reasoning folds away under each issue. */}
+        <div className="md:hidden">
+          {[...new Set(answerKey.map((e) => e.clientId))].map((clientId) => (
+            <section key={clientId} className="border-t border-line first:border-t-0">
+              <Link href={`/reviews/${clientId}`} className="flex items-center justify-between bg-surface px-5 py-2.5 text-[12.5px] font-semibold text-ink">
+                {name(clientId)} <span className="font-normal text-faint">{answerKey.filter((e) => e.clientId === clientId).length}</span>
+              </Link>
+              <ul className="divide-y divide-line">
+                {answerKey.filter((e) => e.clientId === clientId).map((e) => (
+                  <li key={e.key} className="px-5 py-3.5">
+                    <div className="text-[14px] leading-snug text-ink">{e.title}</div>
+                    <div className="mt-0.5 text-[12px] text-faint">{FINDING_LABELS[e.types[0]!]}</div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {matrixRows.map((r) => {
+                        const found = hitOf(r, e.key);
+                        return (
+                          <span key={r.id} className={clsx("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium",
+                            found ? "bg-brand-soft text-brand-ink" : "bg-hover text-muted")}>
+                            {found ? <Check className="size-3.5" /> : <Minus className="size-3.5" />}
+                            {r.kind === "rules" ? "Rules" : r.version}
+                          </span>
+                        );
+                      })}
+                    </div>
+                    <details className="group mt-2">
+                      <summary className="cursor-pointer list-none text-[12.5px] font-medium text-brand-ink [&::-webkit-details-marker]:hidden">
+                        <span className="group-open:hidden">Why it is hard or easy</span><span className="hidden group-open:inline">Hide</span>
+                      </summary>
+                      <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">{e.note}</p>
+                    </details>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
       </Card>
 

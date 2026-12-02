@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
@@ -8,6 +8,12 @@ import { formatShort } from "@/domain/dates";
 import { llmDescription } from "@/server/ai";
 import { env } from "@/server/env";
 import "./globals.css";
+
+// Phones: draw under the notch and home indicator (the tab bar pads for it) and tint the browser bar.
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: [{ media: "(max-width: 767px)", color: "#0d271c" }],
+};
 
 export const metadata: Metadata = {
   title: { default: "Client Review Copilot", template: "%s · Client Review Copilot" },
