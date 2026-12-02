@@ -27,7 +27,7 @@ const MOTION = `
 @media (max-width: 767px) {
   .offer-veil { padding: 0 !important; align-items: end !important; place-items: end stretch !important; }
   .offer-box { grid-template-columns: 1fr; min-height: 0; max-width: none !important; background: transparent !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; }
-  .offer-art { order: -1; background: none !important; padding: 0 28px 22px !important; display: grid; place-items: center; }
+  .offer-art { display: none !important; }
   .offer-glow { display: none; }
   .offer-text { position: relative; background: #ffffff; border-radius: 28px 28px 0 0; padding: 30px 24px calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 -20px 60px -20px rgba(4, 18, 11, 0.5); animation: offer-sheet 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
   .offer-handle { display: block; position: absolute; top: 9px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: #d9dfdb; }
