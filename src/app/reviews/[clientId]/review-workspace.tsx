@@ -186,7 +186,7 @@ export function ReviewWorkspace(props: Props) {
 
         {latestRun && (
           <>
-            <section data-tour="analysis" className="glass-dark animate-in rounded-[24px] p-5" aria-label="Analysis">
+            <section data-tour="analysis" data-run-id={latestRun.id} data-run-model={latestRun.model} data-decided={decided} className="glass-dark animate-in rounded-[24px] p-5" aria-label="Analysis">
               <div className="mb-3 flex items-center justify-between">
                 <div className="flex items-center gap-2 text-[13px] font-medium text-white/70">
                   <Sparkles className="size-4 text-[#9fe3bb]" /> Analysis
@@ -300,7 +300,7 @@ export function ReviewWorkspace(props: Props) {
               </button>
             )}
 
-            <button className="flex h-9 w-full items-center justify-center gap-1.5 rounded-full text-[12.5px] font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50" disabled={pending}
+            <button data-tour="rerun" className="flex h-9 w-full items-center justify-center gap-1.5 rounded-full text-[12.5px] font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50" disabled={pending}
               onClick={analyse}>
               {analysing ? <><Spinner /> Running</> : <><RotateCcw className="size-3.5" /> Run a fresh analysis</>}
             </button>

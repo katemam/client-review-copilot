@@ -129,15 +129,25 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
 
   const runAction = useCallback(async (action: TourAction, id: number) => {
     if (action === "run-analysis") {
-      const button = q("run");
-      if (q("analysis") || !button) return;
+      const existing = q("analysis");
+      // Always show the same, clean review: if this browser already has an analysis that is not the
+      // tour's own, or one with decisions or a sign-off, the tour runs a fresh scripted analysis.
+      const clean = existing && existing.dataset.runModel === "tour-script" && existing.dataset.decided === "0" && !q("signed-off");
+      if (clean) return;
+      const button = existing ? q("rerun") : q("run");
+      if (!button) return;
+      const before = existing?.dataset.runId;
       await pointAndClick(button, id);
-      await waitFor(() => Boolean(q("analysis")));
+      await waitFor(() => {
+        const a = q("analysis");
+        return Boolean(a && a.dataset.runId !== before);
+      });
     }
     if (action === "show-source") {
       const quote = q("quote");
-      if (quote) await pointAndClick(quote, id);
-      await sleep(600);
+      if (!quote) return;
+      await pointAndClick(quote, id);
+      await waitFor(() => Boolean(q("evidence")), 3_000);
     }
     if (action === "accept-all-and-sign-off") {
       if (q("signed-off")) return;
@@ -176,7 +186,7 @@ export function Tour({ repoUrl }: { repoUrl: string }) {
       if (id !== runId.current) return;
       setCursor((c) => ({ ...c, visible: false }));
       if (step.target) {
-        const found = await waitFor(() => Boolean(q(step.target!)), 8_000);
+        const found = await waitFor(() => Boolean(q(step.target!)), 4_000);
         if (id !== runId.current) return;
         const el = q(step.target);
         if (found && el) {
